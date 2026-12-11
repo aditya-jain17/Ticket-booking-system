@@ -20,6 +20,21 @@ export interface UpcomingQuery {
   pageSize: number;
 }
 
+export interface SearchFilter {
+  now: Date;
+  q?: string;
+  venue?: string;
+  category?: Category;
+  dateFrom?: Date;
+  dateTo?: Date;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  page: number;
+  pageSize: number;
+}
+
+const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const toRecord = (doc: {
   _id: { toString(): string };
   code: string;
@@ -50,6 +65,35 @@ export class EventRepository {
   async create(data: NewEvent): Promise<EventRecord> {
     const doc = await EventModel.create(data);
     return toRecord(doc);
+  }
+
+    /** Upcoming events matching every provided filter (AND logic), sorted by start time. */
+  async search(f: SearchFilter): Promise<{ items: EventRecord[]; total: number }> {
+    const startsAt: Record<string, Date> = { $gt: f.now };
+    if (f.dateFrom) startsAt.$gte = f.dateFrom;
+    if (f.dateTo) startsAt.$lte = f.dateTo;
+
+    const filter: Record<string, unknown> = { startsAt };
+    if (f.q) filter.name = { $regex: escapeRegex(f.q), $options: "i" };
+    if (f.venue) filter.venue = { $regex: escapeRegex(f.venue), $options: "i" };
+    if (f.category) filter.category = f.category;
+
+    if (f.minPriceCents !== undefined || f.maxPriceCents !== undefined) {
+      const price: Record<string, number> = {};
+      if (f.minPriceCents !== undefined) price.$gte = f.minPriceCents;
+      if (f.maxPriceCents !== undefined) price.$lte = f.maxPriceCents;
+      filter.priceCents = price;
+    }
+
+    const [docs, total] = await Promise.all([
+      EventModel.find(filter)
+        .sort({ startsAt: 1 })
+        .skip((f.page - 1) * f.pageSize)
+        .limit(f.pageSize)
+        .lean(),
+      EventModel.countDocuments(filter),
+    ]);
+    return { items: docs.map(toRecord), total };
   }
 
   async findUpcoming({ now, page, pageSize }: UpcomingQuery): Promise<{ items: EventRecord[]; total: number }> {
