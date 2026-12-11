@@ -4,7 +4,10 @@ module.exports = {
   roots: ["<rootDir>/tests"],
   testMatch: ["**/*.test.ts"],
   clearMocks: true,
-  setupFiles: ["dotenv/config"],
+  setupFiles: [
+  "dotenv/config",
+  "<rootDir>/tests/setup.ts",
+],
   testTimeout: 30000,
   maxWorkers: 1,
   collectCoverageFrom: [
