@@ -37,21 +37,21 @@ const toBookingRecord = (doc: {
   cancelledAt: doc.cancelledAt ?? null,
 });
 
-/** All database access for bookings. */
+
 export class BookingRepository {
   async create(data: NewBooking): Promise<BookingRecord> {
     const doc = await BookingModel.create(data);
     return toBookingRecord(doc);
   }
 
-  /** Returns null for malformed ids so callers get a 404 instead of a CastError. */
+ 
   async findById(id: string): Promise<BookingRecord | null> {
     if (!mongoose.isValidObjectId(id)) return null;
     const doc = await BookingModel.findById(id).lean();
     return doc ? toBookingRecord(doc) : null;
   }
 
-  /** The user's bookings, newest first, each paired with its event. */
+  
   async findByUserWithEvent(
     userId: string
   ): Promise<{ booking: BookingRecord; event: EventRecord }[]> {
@@ -66,10 +66,6 @@ export class BookingRepository {
     });
   }
 
-  /**
-   * Marks a booking cancelled ONLY if it is still CONFIRMED (atomic).
-   * Returns null if someone else already cancelled it.
-   */
   async markCancelled(id: string, now: Date): Promise<BookingRecord | null> {
     if (!mongoose.isValidObjectId(id)) return null;
     const doc = await BookingModel.findOneAndUpdate(
@@ -78,5 +74,17 @@ export class BookingRepository {
       { returnDocument: "after" }
     ).lean();
     return doc ? toBookingRecord(doc) : null;
+  }
+
+    
+  async countConfirmedByEvent(eventId: string): Promise<number> {
+    if (!mongoose.isValidObjectId(eventId)) return 0;
+    return BookingModel.countDocuments({ eventId, status: "CONFIRMED" });
+  }
+
+  
+  async deleteByEvent(eventId: string): Promise<void> {
+    if (!mongoose.isValidObjectId(eventId)) return;
+    await BookingModel.deleteMany({ eventId });
   }
 }

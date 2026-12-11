@@ -100,10 +100,6 @@ export class EventService {
     }
   }
 
-  async delete(id: string): Promise<void> {
-    if (!(await this.events.deleteById(id))) throw this.notFound();
-  }
-
    
   async addSeats(id: string, seats: unknown): Promise<PublicEvent> {
     if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1 || seats > 100_000) {

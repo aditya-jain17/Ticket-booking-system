@@ -6,10 +6,10 @@ const makeRepo = (): jest.Mocked<EventRepository> =>
     findById: jest.fn(),
     findByCode: jest.fn(),
     update: jest.fn(),
-    deleteById: jest.fn(),
   } as unknown as jest.Mocked<EventRepository>);
 
-const inDays = (days: number): Date => new Date(Date.now() + days * 86_400_000);
+const inDays = (days: number): Date =>
+  new Date(Date.now() + days * 86_400_000);
 
 const existing: EventRecord = {
   id: "e1",
@@ -27,11 +27,21 @@ describe("EventService.update", () => {
     const repo = makeRepo();
     repo.findById.mockResolvedValue(existing);
     repo.findByCode.mockResolvedValue(null);
-    repo.update.mockImplementation(async (_id, patch) => ({ ...existing, ...patch }));
+    repo.update.mockImplementation(async (_id, patch) => ({
+      ...existing,
+      ...patch,
+    }));
 
-    const result = await new EventService(repo).update("e1", { code: "new-1", price: 19.99 });
+    const result = await new EventService(repo).update("e1", {
+      code: "new-1",
+      price: 19.99,
+    });
 
-    expect(repo.update).toHaveBeenCalledWith("e1", { code: "NEW-1", priceCents: 1999 });
+    expect(repo.update).toHaveBeenCalledWith("e1", {
+      code: "NEW-1",
+      priceCents: 1999,
+    });
+
     expect(result.code).toBe("NEW-1");
     expect(result.price).toBe(19.99);
     expect(result).not.toHaveProperty("priceCents");
@@ -40,23 +50,35 @@ describe("EventService.update", () => {
   it("allows an event to keep its own code", async () => {
     const repo = makeRepo();
     repo.findById.mockResolvedValue(existing);
-    repo.findByCode.mockResolvedValue(existing); // same id "e1"
-    repo.update.mockImplementation(async (_id, patch) => ({ ...existing, ...patch }));
+    repo.findByCode.mockResolvedValue(existing);
+    repo.update.mockImplementation(async (_id, patch) => ({
+      ...existing,
+      ...patch,
+    }));
 
     await expect(
-      new EventService(repo).update("e1", { code: "con-001", name: "Rock Night 2" })
+      new EventService(repo).update("e1", {
+        code: "con-001",
+        name: "Rock Night 2",
+      })
     ).resolves.toMatchObject({ name: "Rock Night 2" });
   });
 
   it("rejects a code that belongs to another event with EVENT_CODE_EXISTS", async () => {
     const repo = makeRepo();
     repo.findById.mockResolvedValue(existing);
-    repo.findByCode.mockResolvedValue({ ...existing, id: "e2" });
+    repo.findByCode.mockResolvedValue({
+      ...existing,
+      id: "e2",
+    });
 
-    await expect(new EventService(repo).update("e1", { code: "OTHER" })).rejects.toMatchObject({
+    await expect(
+      new EventService(repo).update("e1", { code: "OTHER" })
+    ).rejects.toMatchObject({
       statusCode: 409,
       code: "EVENT_CODE_EXISTS",
     });
+
     expect(repo.update).not.toHaveBeenCalled();
   });
 
@@ -64,10 +86,13 @@ describe("EventService.update", () => {
     const repo = makeRepo();
     repo.findById.mockResolvedValue(null);
 
-    await expect(new EventService(repo).update("nope", { code: "TAKEN" })).rejects.toMatchObject({
+    await expect(
+      new EventService(repo).update("nope", { code: "TAKEN" })
+    ).rejects.toMatchObject({
       statusCode: 404,
       code: "EVENT_NOT_FOUND",
     });
+
     expect(repo.findByCode).not.toHaveBeenCalled();
   });
 
@@ -76,19 +101,32 @@ describe("EventService.update", () => {
     repo.findById.mockResolvedValue(existing);
 
     await expect(
-      new EventService(repo).update("e1", { startsAt: inDays(-1) })
-    ).rejects.toMatchObject({ statusCode: 400, code: "VALIDATION_ERROR" });
+      new EventService(repo).update("e1", {
+        startsAt: inDays(-1),
+      })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "VALIDATION_ERROR",
+    });
+
     expect(repo.update).not.toHaveBeenCalled();
   });
 
   it("never forwards seatsAvailable to the repository", async () => {
     const repo = makeRepo();
     repo.findById.mockResolvedValue(existing);
-    repo.update.mockImplementation(async (_id, patch) => ({ ...existing, ...patch }));
+    repo.update.mockImplementation(async (_id, patch) => ({
+      ...existing,
+      ...patch,
+    }));
 
-    await new EventService(repo).update("e1", { name: "Renamed", seatsAvailable: 9999 } as never);
+    await new EventService(repo).update("e1", {
+      name: "Renamed",
+      seatsAvailable: 9999,
+    } as never);
 
     const patch = repo.update.mock.calls[0][1];
+
     expect(patch).toEqual({ name: "Renamed" });
     expect(patch).not.toHaveProperty("seatsAvailable");
   });
@@ -99,7 +137,9 @@ describe("EventService.update", () => {
     repo.findByCode.mockResolvedValue(null);
     repo.update.mockRejectedValue({ code: 11000 });
 
-    await expect(new EventService(repo).update("e1", { code: "RACE" })).rejects.toMatchObject({
+    await expect(
+      new EventService(repo).update("e1", { code: "RACE" })
+    ).rejects.toMatchObject({
       statusCode: 409,
       code: "EVENT_CODE_EXISTS",
     });
@@ -110,27 +150,9 @@ describe("EventService.update", () => {
     repo.findById.mockResolvedValue(existing);
     repo.update.mockResolvedValue(null);
 
-    await expect(new EventService(repo).update("e1", { name: "Gone" })).rejects.toMatchObject({
-      statusCode: 404,
-      code: "EVENT_NOT_FOUND",
-    });
-  });
-});
-
-describe("EventService.delete", () => {
-  it("deletes an existing event", async () => {
-    const repo = makeRepo();
-    repo.deleteById.mockResolvedValue(true);
-
-    await expect(new EventService(repo).delete("e1")).resolves.toBeUndefined();
-    expect(repo.deleteById).toHaveBeenCalledWith("e1");
-  });
-
-  it("returns EVENT_NOT_FOUND for an unknown id", async () => {
-    const repo = makeRepo();
-    repo.deleteById.mockResolvedValue(false);
-
-    await expect(new EventService(repo).delete("nope")).rejects.toMatchObject({
+    await expect(
+      new EventService(repo).update("e1", { name: "Gone" })
+    ).rejects.toMatchObject({
       statusCode: 404,
       code: "EVENT_NOT_FOUND",
     });
