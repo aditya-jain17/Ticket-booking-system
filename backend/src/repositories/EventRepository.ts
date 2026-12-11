@@ -1,4 +1,6 @@
 import { EventModel, type Category } from "../models/Event";
+import mongoose from "mongoose";
+
 
 export interface NewEvent {
   code: string;
@@ -9,6 +11,8 @@ export interface NewEvent {
   priceCents: number;
   seatsAvailable: number;
 }
+
+export type EventPatch = Partial<Omit<NewEvent, "seatsAvailable">>;
 
 export interface EventRecord extends NewEvent {
   id: string;
@@ -55,7 +59,7 @@ const toRecord = (doc: {
   seatsAvailable: doc.seatsAvailable,
 });
 
-/** All database access for events. Returns plain objects with `id`. */
+
 export class EventRepository {
   async findByCode(code: string): Promise<EventRecord | null> {
     const doc = await EventModel.findOne({ code }).lean();
@@ -67,7 +71,7 @@ export class EventRepository {
     return toRecord(doc);
   }
 
-    /** Upcoming events matching every provided filter (AND logic), sorted by start time. */
+    
   async search(f: SearchFilter): Promise<{ items: EventRecord[]; total: number }> {
     const startsAt: Record<string, Date> = { $gt: f.now };
     if (f.dateFrom) startsAt.$gte = f.dateFrom;
@@ -94,6 +98,29 @@ export class EventRepository {
       EventModel.countDocuments(filter),
     ]);
     return { items: docs.map(toRecord), total };
+  }
+
+    
+  async findById(id: string): Promise<EventRecord | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const doc = await EventModel.findById(id).lean();
+    return doc ? toRecord(doc) : null;
+  }
+
+  async update(id: string, patch: EventPatch): Promise<EventRecord | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const doc = await EventModel.findByIdAndUpdate(
+      id,
+      { $set: patch },
+      { new: true, runValidators: true }
+    ).lean();
+    return doc ? toRecord(doc) : null;
+  }
+
+  async deleteById(id: string): Promise<boolean> {
+    if (!mongoose.isValidObjectId(id)) return false;
+    const result = await EventModel.deleteOne({ _id: id });
+    return result.deletedCount === 1;
   }
 
   async findUpcoming({ now, page, pageSize }: UpcomingQuery): Promise<{ items: EventRecord[]; total: number }> {
