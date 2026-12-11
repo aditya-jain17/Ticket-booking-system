@@ -14,4 +14,20 @@ export class BookingController {
       next(err);
     }
   };
+
+    listMine = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      res.status(200).json(await this.bookingService.listMine(req.user!.id));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  cancel = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      res.status(200).json(await this.bookingService.cancel(req.user!.id, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  };
 }

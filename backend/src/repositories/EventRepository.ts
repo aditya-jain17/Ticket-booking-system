@@ -39,7 +39,7 @@ export interface SearchFilter {
 
 const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const toRecord = (doc: {
+export const toRecord = (doc: {
   _id: { toString(): string };
   code: string;
   name: string;
