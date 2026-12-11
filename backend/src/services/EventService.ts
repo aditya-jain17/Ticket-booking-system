@@ -1,7 +1,7 @@
 import { AppError } from "../errors/AppError";
 import type { Category } from "../models/Event";
-import type { EventRecord, EventRepository } from "../repositories/EventRepository";
-import type { CreateEventInput, ListQuery, SearchQuery } from "../validators/eventValidator";
+import type { EventPatch, EventRecord, EventRepository } from "../repositories/EventRepository";
+import type { CreateEventInput, ListQuery, SearchQuery, UpdateEventInput } from "../validators/eventValidator";
 
 const MONGO_DUPLICATE_KEY = 11000;
 
@@ -62,6 +62,50 @@ export class EventService {
       maxPriceCents: maxPrice === undefined ? undefined : Math.round(maxPrice * 100),
     });
     return { data: items.map((e) => this.toPublic(e)), page: query.page, pageSize: query.pageSize, total };
+  }
+
+    async update(id: string, input: UpdateEventInput): Promise<PublicEvent> {
+    if (!(await this.events.findById(id))) throw this.notFound();
+
+    const patch: EventPatch = {};
+    if (input.name !== undefined) patch.name = input.name;
+    if (input.venue !== undefined) patch.venue = input.venue;
+    if (input.category !== undefined) patch.category = input.category;
+    if (input.price !== undefined) patch.priceCents = Math.round(input.price * 100);
+
+    if (input.startsAt !== undefined) {
+      if (input.startsAt.getTime() <= Date.now()) {
+        throw new AppError(400, "VALIDATION_ERROR", "Event start time must be in the future", [
+          { path: "startsAt", message: "Must be in the future" },
+        ]);
+      }
+      patch.startsAt = input.startsAt;
+    }
+
+    if (input.code !== undefined) {
+      const code = input.code.trim().toUpperCase();
+      const owner = await this.events.findByCode(code);
+      // Keeping your own code is fine; another event's code is not.
+      if (owner && owner.id !== id) throw this.codeExists();
+      patch.code = code;
+    }
+
+    try {
+      const updated = await this.events.update(id, patch);
+      if (!updated) throw this.notFound();
+      return this.toPublic(updated);
+    } catch (err) {
+      if ((err as { code?: number }).code === MONGO_DUPLICATE_KEY) throw this.codeExists();
+      throw err;
+    }
+  }
+
+  async delete(id: string): Promise<void> {
+    if (!(await this.events.deleteById(id))) throw this.notFound();
+  }
+
+  private notFound(): AppError {
+    return new AppError(404, "EVENT_NOT_FOUND", "Event not found");
   }
 
   private codeExists(): AppError {

@@ -14,6 +14,16 @@ export const createEventSchema = z.object({
   seatsAvailable: z.number().int().min(0),
 });
 
+
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), {
+    message: "Provide at least one field to update",
+  });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
 export const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
