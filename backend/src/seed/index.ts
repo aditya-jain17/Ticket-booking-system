@@ -2,6 +2,8 @@ import "dotenv/config";
 import { connectDatabase, disconnectDatabase } from "../config/database";
 import { UserRepository } from "../repositories/UserRepository";
 import { seedAdmin } from "./seedAdmin";
+import { EventRepository } from "../repositories/EventRepository";
+import { seedEvents } from "./seedEvents";
 
 const run = async (): Promise<void> => {
   const mongoUri = process.env.MONGO_URI;
@@ -13,6 +15,8 @@ const run = async (): Promise<void> => {
       email: process.env.ADMIN_EMAIL ?? "",
       password: process.env.ADMIN_PASSWORD ?? "",
     });
+    const events = await seedEvents(new EventRepository());
+    console.log(`Events: ${events.created} created, ${events.skipped} skipped`);
     console.log(result.created ? "Admin user created" : "Admin user already exists");
   } finally {
     await disconnectDatabase();
