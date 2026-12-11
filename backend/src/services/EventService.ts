@@ -104,6 +104,16 @@ export class EventService {
     if (!(await this.events.deleteById(id))) throw this.notFound();
   }
 
+   
+  async addSeats(id: string, seats: unknown): Promise<PublicEvent> {
+    if (typeof seats !== "number" || !Number.isInteger(seats) || seats < 1 || seats > 100_000) {
+      throw new AppError(400, "INVALID_SEAT_COUNT", "Seats must be a whole number from 1 to 100000");
+    }
+    const updated = await this.events.incrementSeats(id, seats);
+    if (!updated) throw this.notFound();
+    return this.toPublic(updated);
+  }
+
   private notFound(): AppError {
     return new AppError(404, "EVENT_NOT_FOUND", "Event not found");
   }

@@ -123,6 +123,28 @@ export class EventRepository {
     return result.deletedCount === 1;
   }
 
+    
+  async reserveSeats(id: string, count: number, now: Date): Promise<EventRecord | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const doc = await EventModel.findOneAndUpdate(
+      { _id: id, seatsAvailable: { $gte: count }, startsAt: { $gt: now } },
+      { $inc: { seatsAvailable: -count } },
+      { returnDocument: "after" }
+    ).lean();
+    return doc ? toRecord(doc) : null;
+  }
+
+ 
+  async incrementSeats(id: string, count: number): Promise<EventRecord | null> {
+    if (!mongoose.isValidObjectId(id)) return null;
+    const doc = await EventModel.findByIdAndUpdate(
+      id,
+      { $inc: { seatsAvailable: count } },
+      { returnDocument: "after" }
+    ).lean();
+    return doc ? toRecord(doc) : null;
+  }
+
   async findUpcoming({ now, page, pageSize }: UpcomingQuery): Promise<{ items: EventRecord[]; total: number }> {
     const filter = { startsAt: { $gt: now } };
     const [docs, total] = await Promise.all([

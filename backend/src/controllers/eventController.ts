@@ -25,6 +25,15 @@ export class EventController {
     }
   };
 
+    addSeats = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const seats = (req.body as { seats?: unknown } | undefined)?.seats;
+      res.status(200).json(await this.eventService.addSeats(String(req.params.id), seats));
+    } catch (err) {
+      next(err);
+    }
+  };
+
     update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const input = parseOrThrow(updateEventSchema, req.body);
