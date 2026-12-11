@@ -7,5 +7,6 @@ const controller = new AuthController(new AuthService(new UserRepository()));
 
 const router = Router();
 router.post("/register", controller.register);
+router.post("/login", controller.login);
 
 export default router;

@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { AppError } from "../errors/AppError";
 import type { UserRepository, UserRecord } from "../repositories/UserRepository";
-import type { RegisterInput } from "../validators/authValidator";
+import type { LoginInput, RegisterInput } from "../validators/authValidator";
 
 export interface PublicUser {
   id: string;
@@ -18,6 +18,9 @@ export interface AuthResult {
 
 const BCRYPT_COST = 10;
 const MONGO_DUPLICATE_KEY = 11000;
+// Compared against when the email is unknown, so response time does not reveal
+// whether an account exists. Generated once at startup.
+const DUMMY_HASH = bcrypt.hashSync("dummy-password-for-timing", BCRYPT_COST);
 
 /** Business rules for registration and login. */
 export class AuthService {
@@ -44,6 +47,19 @@ export class AuthService {
       if ((err as { code?: number }).code === MONGO_DUPLICATE_KEY) throw this.emailExists();
       throw err;
     }
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const email = input.email.trim().toLowerCase();
+    const user = await this.users.findByEmail(email);
+
+    // Always run one bcrypt compare, whether or not the user exists.
+    const matches = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
+
+    if (!user || !matches) {
+      throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+    }
+    return { user: this.toPublic(user), token: this.signToken(user) };
   }
 
   private emailExists(): AppError {
