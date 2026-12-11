@@ -2,10 +2,12 @@ import type { NextFunction, Request, Response } from "express";
 import type { EventService } from "../services/EventService";
 import { parseOrThrow } from "../utils/parseOrThrow";
 import { createEventSchema, listQuerySchema, searchQuerySchema, updateEventSchema } from "../validators/eventValidator";
+import type { EventDeletionService } from "../services/EventDeletionService";
 
-/** HTTP layer only. */
 export class EventController {
-  constructor(private readonly eventService: EventService) {}
+  constructor(private readonly eventService: EventService,
+    private readonly deletionService: EventDeletionService
+  ) {}
 
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -45,7 +47,7 @@ export class EventController {
 
   remove = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.eventService.delete(String(req.params.id));
+      await this.deletionService.delete(String(req.params.id));
       res.status(204).send();
     } catch (err) {
       next(err);

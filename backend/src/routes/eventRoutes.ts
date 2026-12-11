@@ -6,12 +6,18 @@ import { EventService } from "../services/EventService";
 import { BookingController } from "../controllers/bookingController";
 import { BookingRepository } from "../repositories/BookingRepository";
 import { BookingService } from "../services/BookingService";
+import { EventDeletionService } from "../services/EventDeletionService";
 
-const controller = new EventController(new EventService(new EventRepository()));
+
 
 const eventRepository = new EventRepository();
+const bookingRepository = new BookingRepository();
 const bookingController = new BookingController(
   new BookingService(eventRepository, new BookingRepository())
+);
+const controller = new EventController(
+  new EventService(eventRepository),
+  new EventDeletionService(eventRepository, bookingRepository)
 );
 
 const router = Router();
