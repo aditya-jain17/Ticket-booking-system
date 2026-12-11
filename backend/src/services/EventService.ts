@@ -1,7 +1,7 @@
 import { AppError } from "../errors/AppError";
 import type { Category } from "../models/Event";
 import type { EventRecord, EventRepository } from "../repositories/EventRepository";
-import type { CreateEventInput, ListQuery } from "../validators/eventValidator";
+import type { CreateEventInput, ListQuery, SearchQuery } from "../validators/eventValidator";
 
 const MONGO_DUPLICATE_KEY = 11000;
 
@@ -51,6 +51,17 @@ export class EventService {
   async list({ page, pageSize }: ListQuery) {
     const { items, total } = await this.events.findUpcoming({ now: new Date(), page, pageSize });
     return { data: items.map((e) => this.toPublic(e)), page, pageSize, total };
+  }
+
+    async search(query: SearchQuery) {
+    const { minPrice, maxPrice, ...rest } = query;
+    const { items, total } = await this.events.search({
+      ...rest,
+      now: new Date(),
+      minPriceCents: minPrice === undefined ? undefined : Math.round(minPrice * 100),
+      maxPriceCents: maxPrice === undefined ? undefined : Math.round(maxPrice * 100),
+    });
+    return { data: items.map((e) => this.toPublic(e)), page: query.page, pageSize: query.pageSize, total };
   }
 
   private codeExists(): AppError {

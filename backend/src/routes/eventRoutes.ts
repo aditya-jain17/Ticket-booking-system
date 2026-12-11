@@ -10,5 +10,7 @@ const router = Router();
 router.use(authenticate);
 router.post("/", requireRole("ADMIN"), controller.create);
 router.get("/", controller.list);
+router.get("/search", controller.search);
+router.get("/", controller.list);
 
 export default router;
