@@ -5,6 +5,7 @@ import authRoutes from "./routes/authRoutes";
 import eventRoutes from "./routes/eventRoutes";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import bookingRoutes from "./routes/bookingRoutes";
+import { createRateLimiter } from "./middleware/rateLimiter";
 
 const app = express();
 
@@ -16,6 +17,9 @@ app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
 
+if (process.env.NODE_ENV !== "test") {
+  app.use("/api/auth", createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 100 }));
+}
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
