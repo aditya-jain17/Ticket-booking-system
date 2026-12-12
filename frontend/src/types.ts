@@ -33,3 +33,24 @@ export interface EventsPage {
   pageSize: number;
   total: number;
 }
+
+// Booking types
+
+export type BookingStatus = "CONFIRMED" | "CANCELLED";
+
+export interface BookingItem {
+  id: string;
+  tickets: number;
+  totalPrice: number;
+  bookedAt: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+  cancellable: boolean;
+  event: {
+    id: string;
+    code: string;
+    name: string;
+    venue: string;
+    startsAt: string;
+  };
+}
