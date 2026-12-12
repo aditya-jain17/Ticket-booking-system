@@ -66,3 +66,10 @@ export const validateFilters = (f: Filters): FilterErrors => {
   }
   return errors;
 };
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  CONCERT: "Concert",
+  CONFERENCE: "Conference",
+  SPORTS: "Sports",
+  THEATRE: "Theatre",
+};
