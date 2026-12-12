@@ -94,4 +94,15 @@ describe("EventService.list", () => {
     expect(result.data[0].price).toBe(49.99);
     expect(result.data[0]).not.toHaveProperty("priceCents");
   });
+
+  it("maps a duplicate-key race on insert to EVENT_CODE_EXISTS", async () => {
+  const repo = makeRepo();
+  repo.findByCode.mockResolvedValue(null);
+  repo.create.mockRejectedValue({ code: 11000 });
+
+  await expect(new EventService(repo).create(input)).rejects.toMatchObject({
+    statusCode: 409,
+    code: "EVENT_CODE_EXISTS",
+  });
+});
 });

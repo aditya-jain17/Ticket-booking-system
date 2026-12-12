@@ -56,4 +56,15 @@ describe("AuthService.register", () => {
     expect(typeof result.token).toBe("string");
     expect(result.user).not.toHaveProperty("passwordHash");
   });
+
+  it("maps a duplicate-key race on insert to EMAIL_EXISTS", async () => {
+  const repo = makeRepo();
+  repo.findByEmail.mockResolvedValue(null);
+  repo.create.mockRejectedValue({ code: 11000 });
+
+  await expect(new AuthService(repo).register(input)).rejects.toMatchObject({
+    statusCode: 409,
+    code: "EMAIL_EXISTS",
+  });
+});
 });

@@ -12,6 +12,7 @@ export const connectTestDb = async (): Promise<void> => {
   await mongoose.connect(uri, {
     dbName: TEST_DB_NAME,
   });
+  await clearTestDb();
 };
 
 export const clearTestDb = async (): Promise<void> => {
