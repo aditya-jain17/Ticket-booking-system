@@ -4,18 +4,33 @@ import { MemoryRouter } from "react-router-dom";
 import { AppRoutes } from "./AppRoutes";
 import { AuthProvider } from "./auth/AuthContext";
 import { saveSession } from "./lib/session";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { server } from "./test/server";
+
+
+
 
 const loginAs = (role: "USER" | "ADMIN") =>
   saveSession("tok", { id: "u1", name: "Asha Rao", email: "asha@example.com", role });
 
-const renderAt = (path: string) =>
-  render(
-    <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
-    </AuthProvider>
+const renderAt = (path: string) => {
+  server.use(
+    http.get("http://localhost:5000/api/events", () =>
+      HttpResponse.json({ data: [], page: 1, pageSize: 12, total: 0 })
+    )
   );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+};
 
 describe("AppRoutes", () => {
   it("sends a guest from / to the login page", () => {
