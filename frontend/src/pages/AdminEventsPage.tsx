@@ -1,0 +1,1 @@
+export const AdminEventsPage = () => <h1 className="text-4xl font-bold tracking-tight">Manage events</h1>;

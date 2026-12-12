@@ -1,0 +1,1 @@
+export const BookingsPage = () => <h1 className="text-4xl font-bold tracking-tight">My bookings</h1>;
