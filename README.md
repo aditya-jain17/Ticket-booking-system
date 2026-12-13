@@ -221,32 +221,47 @@ Functions  : 94.83%
 Lines      : 95.7%                                   (threshold 75%)
 ```
 
-> Before submitting, re-run both reports and paste the final terminal summary here if the numbers changed.
-
 ## My AI Usage
 
-> This section is a draft based on how I actually worked. Edit it so it is in your own words.
+### AI tools used
 
-**Tool used:** Claude (Anthropic), in a single long chat conversation. The full unedited chat export is in the `prompts/` folder.
+- Claude (Anthropic)
+- ChatGPT (OpenAI)
 
-**How I used it**
-- Planning: turning the kata into a feature list, choosing the architecture (layered backend, MongoDB with atomic updates instead of transactions) and the black and neon green UI direction.
-- Test-first workflow: for each feature the assistant drafted the failing tests first (Red). I ran them and committed them as `test:` commits, then the assistant drafted the implementation (Green), which I ran and committed as `feat:` commits, followed by small `refactor:` commits.
-- Debugging, with real output pasted back into the chat. Examples: the jsdom CORS preflight failure in frontend tests, the missing `matchMedia` stub for the toast library, a login redirect bug found by a test (the saved destination was ignored), a race in a modal test, MongoDB DNS errors in the test environment, and a real browser CORS error that tests could not catch.
-- Layout fixes, for example making the filters collapse on mobile.
+The AI conversations used during project development are preserved in the `prompts/` directory through conversation exports or share links, with sensitive information redacted where necessary.
 
-**Where I stayed in control**
-- I ran every test and command myself and committed each step.
-- I reviewed the generated code, especially seat reservation, the cancel guard, validation and the auth flow.
-- Every commit that used AI carries a `Co-authored-by` trailer.
+### How I used AI
 
-**Mistakes made along the way (being honest)**
-- Some code was pasted into the wrong file (a test helper ended up in `AppRoutes.tsx`, shell commands ended up in `vite.config.ts`).
-- Several test files from the events dashboard step were missed, so those tests were committed after the implementation. The commit message says so.
-- A few generated tests had wrong test data (duplicate text matches) and needed small fixes.
+- Project planning, requirement analysis and technology selection.
+- Designing the layered backend architecture and database models.
+- Writing test cases and implementing features using the Red, Green, Refactor approach.
+- Developing reusable frontend components and responsive layouts.
+- Debugging TypeScript, MongoDB, authentication, CORS and testing issues.
+- Reviewing code, improving validation and preparing project documentation.
 
-**Reflection**
-- *(Write your own thoughts here: what it sped up, what you had to double check, what you learned about TDD with AI, and what you would do differently.)*
+### My involvement
+
+- I selected the technology stack and made decisions about the project requirements.
+- I ran the commands and tests locally and reviewed their results.
+- I reviewed generated code and provided feedback when errors occurred.
+- I managed the Git repository and committed development changes.
+- I manually tested application functionality and responsive layouts.
+
+### Mistakes and challenges
+
+- Some generated code was initially pasted into incorrect files.
+- Some frontend tests were committed after their implementation rather than before it.
+- A few generated tests required corrections because of duplicate test data and asynchronous behaviour.
+- Some configuration and browser-related issues required additional debugging.
+
+### Reflection
+
+Using AI helped me speed up development, understand unfamiliar technologies and debug problems more efficiently. However, I learned that AI-generated code is not always correct and must be reviewed and tested before use.
+
+The TDD approach helped me understand the importance of defining expected behaviour before writing implementation code. I also learned how automated tests, clear requirements and frequent commits make development more manageable.
+
+In future projects, I would focus on smaller development cycles, more consistent test-first commits and reviewing generated code before integrating it.
+
 
 ## Known limitations
 
