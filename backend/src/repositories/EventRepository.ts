@@ -112,7 +112,7 @@ export class EventRepository {
     const doc = await EventModel.findByIdAndUpdate(
       id,
       { $set: patch },
-      { new: true, runValidators: true }
+      {  returnDocument: "after" , runValidators: true }
     ).lean();
     return doc ? toRecord(doc) : null;
   }
