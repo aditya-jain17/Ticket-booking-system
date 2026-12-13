@@ -11,8 +11,12 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:report": "jest --coverage --ci",
+    "seed:prod": "node dist/seed/index.js",
     "seed": "tsx src/seed/index.ts"
   },
+  "engines": {
+  "node": "22.x"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
